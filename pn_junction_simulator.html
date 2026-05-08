@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PN Junction Depletion Width Simulator</title>
+<style>
+  /* =====================================================
+     PN Junction Depletion Width Simulator
+     Physics: W = sqrt(2*eps*(Na+Nd)*Vbi / (q*Na*Nd))
+     Theme: Scientific dark lab aesthetic
+  ===================================================== */
+
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700&display=swap');
+
+  :root {
+    --bg: #0a0e1a;
+    --panel: #111827;
+    --border: #1e3a5f;
+    --p-col: #4a9eff;
+    --n-col: #ff6b6b;
+    --dep-col: #f0c040;
+    --accent: #00d4aa;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --grid: #1a2744;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    font-family: 'Exo 2', sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    padding: 20px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 24px;
+    position: relative;
+  }
+  .header::before {
+    content: '';
+    display: block;
+    width: 80px;
+    height: 3px;
+    background: linear-gradient(90deg, var(--p-col), var(--accent));
+    margin: 0 auto 14px;
+    border-radius: 2px;
+  }
+  .header h1 {
+    font-size: 1.8rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #fff;
+    text-shadow: 0 0 20px rgba(74,158,255,0.4);
+  }
+  .header .subtitle {
+    font-size: 0.9rem;
+    color: var(--accent);
+    font-family: 'Share Tech Mono', monospace;
+    margin-top: 6px;
+    letter-spacing: 2px;
+  }
+
+  /* Layout */
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 16px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  /* Panel */
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .panel-title {
+    font-size: 0.75rem;
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--accent);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* Canvas */
+  #junctionCanvas {
+    width: 100%;
+    border-radius: 8px;
+    display: block;
+    background: #080c18;
+    border: 1px solid var(--border);
+  }
+  #graphCanvas {
+    width: 100%;
+    border-radius: 8px;
+    display: block;
+    background: #080c18;
+    border: 1px solid var(--border);
+    margin-top: 14px;
+  }
+
+  /* Controls */
+  .control-group {
+    margin-bottom: 18px;
+  }
+  .control-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-bottom: 8px;
+    font-family: 'Share Tech Mono', monospace;
+  }
+  .control-label span.val {
+    color: var(--accent);
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    background: var(--grid);
+    border-radius: 2px;
+    outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 8px rgba(0,212,170,0.6);
+    transition: transform 0.1s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.3); }
+
+  /* Metrics */
+  .metric-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 14px 0;
+  }
+  .metric-box {
+    background: #0a0e1a;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    text-align: center;
+  }
+  .metric-box .label {
+    font-size: 0.68rem;
+    color: var(--muted);
+    font-family: 'Share Tech Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+  .metric-box .value {
+    font-size: 1.1rem;
+    font-weight: 700;
+    font-family: 'Share Tech Mono', monospace;
+  }
+  .metric-box.blue .value { color: var(--p-col); }
+  .metric-box.red .value  { color: var(--n-col); }
+  .metric-box.yellow .value { color: var(--dep-col); }
+  .metric-box.green .value  { color: var(--accent); }
+
+  /* Buttons */
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .btn {
+    flex: 1;
+    padding: 9px 6px;
+    border: none;
+    border-radius: 6px;
+    font-family: 'Exo 2', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+  .btn-start  { background: var(--accent);   color: #000; }
+  .btn-pause  { background: var(--dep-col);  color: #000; }
+  .btn-reset  { background: var(--border);   color: var(--text); border: 1px solid var(--p-col); }
+  .btn:hover  { opacity: 0.85; transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+
+  /* Formula box */
+  .formula-box {
+    background: #080c18;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 6px;
+    padding: 12px 14px;
+    margin-top: 14px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.8;
+  }
+  .formula-box .eq { color: var(--dep-col); font-size: 0.85rem; }
+
+  /* Explanation */
+  .explanation {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    max-width: 1100px;
+    margin: 16px auto 0;
+  }
+  .exp-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 14px;
+  }
+  .exp-card {
+    background: #080c18;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+  .exp-card h4 {
+    font-size: 0.8rem;
+    color: var(--accent);
+    font-family: 'Share Tech Mono', monospace;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .exp-card p, .exp-card li {
+    font-size: 0.83rem;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+  .exp-card ul { padding-left: 16px; }
+  .exp-card li { margin-bottom: 4px; }
+  .hl { color: var(--dep-col); }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    gap: 16px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-family: 'Share Tech Mono', monospace;
+  }
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+
+  @media (max-width: 800px) {
+    .layout { grid-template-columns: 1fr; }
+    .exp-grid { grid-template-columns: 1fr; }
+    .header h1 { font-size: 1.3rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <h1>⚡ PN Junction Depletion Width Simulator</h1>
+  <div class="subtitle">OBJECTIVE: Calculate Depletion Width Variation with Doping Concentration</div>
+</div>
+
+<!-- MAIN LAYOUT -->
+<div class="layout">
+
+  <!-- LEFT: Visuals -->
+  <div>
+    <div class="panel">
+      <div class="panel-title">▸ Junction Visualization</div>
+      <canvas id="junctionCanvas" height="220"></canvas>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#4a9eff"></div>P-region (holes)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#ff6b6b"></div>N-region (electrons)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#f0c040"></div>Depletion region</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#00d4aa"></div>Charge carriers</div>
+      </div>
+      <canvas id="graphCanvas" height="200"></canvas>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#f0c040"></div>W vs Na (vary Na)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#4a9eff"></div>W vs Nd (vary Nd)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Controls -->
+  <div>
+    <div class="panel">
+      <div class="panel-title">▸ Doping Parameters</div>
+
+      <!-- Na slider -->
+      <div class="control-group">
+        <div class="control-label">
+          N<sub>a</sub> — Acceptor Concentration
+          <span class="val" id="naDisplay">1.0×10¹⁶</span>
+        </div>
+        <input type="range" id="naSlider" min="14" max="19" step="0.05" value="16">
+        <div style="display:flex;justify-content:space-between;font-size:0.65rem;color:#475569;font-family:monospace;margin-top:3px">
+          <span>10¹⁴</span><span>cm⁻³</span><span>10¹⁹</span>
+        </div>
+      </div>
+
+      <!-- Nd slider -->
+      <div class="control-group">
+        <div class="control-label">
+          N<sub>d</sub> — Donor Concentration
+          <span class="val" id="ndDisplay">1.0×10¹⁶</span>
+        </div>
+        <input type="range" id="ndSlider" min="14" max="19" step="0.05" value="16">
+        <div style="display:flex;justify-content:space-between;font-size:0.65rem;color:#475569;font-family:monospace;margin-top:3px">
+          <span>10¹⁴</span><span>cm⁻³</span><span>10¹⁹</span>
+        </div>
+      </div>
+
+      <!-- Applied Voltage -->
+      <div class="control-group">
+        <div class="control-label">
+          V<sub>applied</sub> — Bias Voltage
+          <span class="val" id="vDisplay">0.00 V</span>
+        </div>
+        <input type="range" id="vSlider" min="-2" max="0.6" step="0.01" value="0">
+        <div style="display:flex;justify-content:space-between;font-size:0.65rem;color:#475569;font-family:monospace;margin-top:3px">
+          <span>−2V (Rev)</span><span>0</span><span>0.6V (Fwd)</span>
+        </div>
+      </div>
+
+      <!-- Metrics -->
+      <div class="metric-grid">
+        <div class="metric-box yellow">
+          <div class="label">W total</div>
+          <div class="value" id="metW">—</div>
+        </div>
+        <div class="metric-box green">
+          <div class="label">V<sub>bi</sub></div>
+          <div class="value" id="metVbi">—</div>
+        </div>
+        <div class="metric-box blue">
+          <div class="label">x<sub>p</sub></div>
+          <div class="value" id="metXp">—</div>
+        </div>
+        <div class="metric-box red">
+          <div class="label">x<sub>n</sub></div>
+          <div class="value" id="metXn">—</div>
+        </div>
+      </div>
+
+      <!-- Buttons -->
+      <div class="btn-row">
+        <button class="btn btn-start" onclick="startAnim()">▶ Start</button>
+        <button class="btn btn-pause" onclick="pauseAnim()">⏸ Pause</button>
+        <button class="btn btn-reset" onclick="resetAll()">↺ Reset</button>
+      </div>
+
+      <!-- Formula -->
+      <div class="formula-box">
+        <div><b style="color:#e2e8f0">Physics Equations:</b></div><br>
+        <div class="eq">V_bi = (kT/q)·ln(Na·Nd / ni²)</div>
+        <div>Built-in potential</div><br>
+        <div class="eq">W = √(2ε(Na+Nd)(V_bi−V) / (q·Na·Nd))</div>
+        <div>Total depletion width</div><br>
+        <div class="eq">xp = W · Nd/(Na+Nd)</div>
+        <div class="eq">xn = W · Na/(Na+Nd)</div>
+        <div>P-side &amp; N-side widths</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- EXPLANATION -->
+<div class="explanation">
+  <div class="panel-title">▸ Concept Explanation &amp; Key Observations</div>
+  <div class="exp-grid">
+    <div class="exp-card">
+      <h4>What is a Depletion Region?</h4>
+      <p>When a P-type and N-type semiconductor are joined, electrons from the N-side diffuse to the P-side and recombine with holes. This leaves behind <span class="hl">ionized donor (+)</span> and <span class="hl">acceptor (−)</span> atoms near the junction, creating a region devoid of free carriers — the <span class="hl">depletion region</span>. The width of this region determines device behaviour.</p>
+    </div>
+    <div class="exp-card">
+      <h4>Key Observations</h4>
+      <ul>
+        <li><span class="hl">Higher doping → narrower</span> depletion width (W ∝ 1/√N)</li>
+        <li>Heavily doped side has a <span class="hl">smaller</span> depletion extent (charge balance)</li>
+        <li><span class="hl">Reverse bias</span> increases W (wider depletion)</li>
+        <li><span class="hl">Forward bias</span> decreases W (narrower depletion)</li>
+        <li>V<sub>bi</sub> increases with higher doping (logarithmic)</li>
+        <li>Charge conservation: Na·xp = Nd·xn always holds</li>
+      </ul>
+    </div>
+    <div class="exp-card">
+      <h4>Material Constants (Silicon)</h4>
+      <p>
+        Relative permittivity: ε<sub>r</sub> = 11.7<br>
+        ε = ε<sub>r</sub> · ε<sub>0</sub> = 1.036 × 10⁻¹² F/cm<br>
+        Intrinsic carrier ni = 1.5 × 10¹⁰ cm⁻³<br>
+        Charge q = 1.602 × 10⁻¹⁹ C<br>
+        Thermal voltage kT/q = 0.02585 V (300K)
+      </p>
+    </div>
+    <div class="exp-card">
+      <h4>How to Use the Simulator</h4>
+      <ul>
+        <li>Drag <span class="hl">Na</span> and <span class="hl">Nd</span> sliders to change doping</li>
+        <li>Apply <span class="hl">reverse bias</span> (negative V) to widen the depletion region</li>
+        <li>Apply <span class="hl">forward bias</span> (positive V) to narrow it</li>
+        <li>Observe the <span class="hl">charge carrier animation</span> showing diffusion</li>
+        <li>Read the graph to see how W varies across a range of doping</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+// =========================================================
+// PN Junction Depletion Width Simulator
+// Silicon parameters at 300K
+// =========================================================
+
+// Physical constants
+const q   = 1.602e-19;   // Electron charge [C]
+const eps = 1.036e-12;   // Permittivity of Si [F/cm]
+const ni  = 1.5e10;      // Intrinsic carrier concentration [cm^-3]
+const Vt  = 0.02585;     // Thermal voltage kT/q at 300K [V]
+
+// DOM Elements
+const jCanvas = document.getElementById('junctionCanvas');
+const jCtx    = jCanvas.getContext('2d');
+const gCanvas = document.getElementById('graphCanvas');
+const gCtx    = gCanvas.getContext('2d');
+
+// State
+let animRunning = false;
+let animFrame   = null;
+let tick        = 0;
+let carriers    = [];
+
+// Particle pool for carrier animation
+function initCarriers() {
+  carriers = [];
+  for (let i = 0; i < 60; i++) {
+    carriers.push({
+      x: Math.random(),   // 0..1 fraction of canvas width
+      y: Math.random() * 0.8 + 0.1,
+      vx: (Math.random() - 0.5) * 0.003,
+      vy: (Math.random() - 0.5) * 0.003,
+      type: i < 30 ? 'hole' : 'electron', // hole in P, electron in N
+      alpha: Math.random() * 0.5 + 0.5
+    });
+  }
+}
+initCarriers();
+
+// Read sliders and compute physics
+function getParams() {
+  const naExp = parseFloat(document.getElementById('naSlider').value);
+  const ndExp = parseFloat(document.getElementById('ndSlider').value);
+  const V     = parseFloat(document.getElementById('vSlider').value);
+
+  const Na = Math.pow(10, naExp);
+  const Nd = Math.pow(10, ndExp);
+
+  // Built-in potential: Vbi = Vt * ln(Na*Nd / ni^2)
+  const Vbi = Vt * Math.log(Na * Nd / (ni * ni));
+
+  // Effective potential = Vbi - V_applied
+  const Veff = Math.max(Vbi - V, 0.001); // must stay positive
+
+  // Total depletion width W = sqrt(2*eps*(Na+Nd)*Veff / (q*Na*Nd))
+  const W = Math.sqrt(2 * eps * (Na + Nd) * Veff / (q * Na * Nd));
+
+  // P-side and N-side widths (charge neutrality: Na*xp = Nd*xn)
+  const xp = W * Nd / (Na + Nd);
+  const xn = W * Na / (Na + Nd);
+
+  return { Na, Nd, Vbi, Veff, W, xp, xn, V };
+}
+
+// Format numbers nicely
+function fmtSci(v) {
+  const exp = Math.floor(Math.log10(v));
+  const man = v / Math.pow(10, exp);
+  return man.toFixed(2) + '×10' + supScript(exp);
+}
+function supScript(n) {
+  const sups = {'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻'};
+  return String(n).split('').map(c => sups[c] || c).join('');
+}
+function fmtCm(v) {
+  if (v < 1e-4) return (v * 1e7).toFixed(2) + ' nm';
+  if (v < 0.1)  return (v * 1e4).toFixed(2) + ' μm';
+  return v.toFixed(4) + ' cm';
+}
+
+// Update display labels and metrics
+function updateDisplay(p) {
+  const naExp = parseFloat(document.getElementById('naSlider').value);
+  const ndExp = parseFloat(document.getElementById('ndSlider').value);
+  document.getElementById('naDisplay').textContent = fmtSci(p.Na);
+  document.getElementById('ndDisplay').textContent = fmtSci(p.Nd);
+  document.getElementById('vDisplay').textContent  = p.V.toFixed(2) + ' V';
+  document.getElementById('metW').textContent   = fmtCm(p.W);
+  document.getElementById('metVbi').textContent = p.Vbi.toFixed(3) + ' V';
+  document.getElementById('metXp').textContent  = fmtCm(p.xp);
+  document.getElementById('metXn').textContent  = fmtCm(p.xn);
+}
+
+// =========================================================
+// Draw Junction Canvas
+// =========================================================
+function drawJunction(p) {
+  const W_c = jCanvas.width;
+  const H_c = jCanvas.height;
+
+  jCtx.clearRect(0, 0, W_c, H_c);
+
+  // Background
+  jCtx.fillStyle = '#080c18';
+  jCtx.fillRect(0, 0, W_c, H_c);
+
+  // Total device width in our model: W/0.5 maps to center region
+  // We display: P region | depletion | N region
+  // Depletion occupies center proportionally
+
+  const centerX = W_c / 2;
+  const totalSim = p.W * 6; // scale for display
+  const depFrac  = p.W / totalSim;
+  const depPx    = depFrac * W_c * 0.8;
+  const xpPx     = (p.xp / p.W) * depPx;
+  const xnPx     = (p.xn / p.W) * depPx;
+
+  const depLeft  = centerX - xpPx;
+  const depRight = centerX + xnPx;
+
+  // P-region gradient
+  const pgrd = jCtx.createLinearGradient(0, 0, depLeft, 0);
+  pgrd.addColorStop(0, '#0d1e3d');
+  pgrd.addColorStop(1, '#1a3a6e');
+  jCtx.fillStyle = pgrd;
+  jCtx.fillRect(0, 0, depLeft, H_c);
+
+  // N-region gradient
+  const ngrd = jCtx.createLinearGradient(depRight, 0, W_c, 0);
+  ngrd.addColorStop(0, '#3d0d0d');
+  ngrd.addColorStop(1, '#1a0808');
+  jCtx.fillStyle = ngrd;
+  jCtx.fillRect(depRight, 0, W_c - depRight, H_c);
+
+  // Depletion region
+  const dgrd = jCtx.createLinearGradient(depLeft, 0, depRight, 0);
+  dgrd.addColorStop(0, 'rgba(74,158,255,0.08)');
+  dgrd.addColorStop(0.5, 'rgba(240,192,64,0.12)');
+  dgrd.addColorStop(1, 'rgba(255,107,107,0.08)');
+  jCtx.fillStyle = dgrd;
+  jCtx.fillRect(depLeft, 0, depPx, H_c);
+
+  // Depletion region border glow
+  jCtx.strokeStyle = 'rgba(240,192,64,0.7)';
+  jCtx.lineWidth = 2;
+  jCtx.setLineDash([5, 4]);
+  jCtx.beginPath(); jCtx.moveTo(depLeft, 0);  jCtx.lineTo(depLeft, H_c);  jCtx.stroke();
+  jCtx.beginPath(); jCtx.moveTo(depRight, 0); jCtx.lineTo(depRight, H_c); jCtx.stroke();
+  jCtx.setLineDash([]);
+
+  // Junction line
+  jCtx.strokeStyle = 'rgba(255,255,255,0.2)';
+  jCtx.lineWidth = 1;
+  jCtx.beginPath(); jCtx.moveTo(centerX, 0); jCtx.lineTo(centerX, H_c); jCtx.stroke();
+
+  // Region labels
+  jCtx.font = 'bold 13px "Exo 2", sans-serif';
+  jCtx.fillStyle = 'rgba(74,158,255,0.9)';
+  jCtx.textAlign = 'center';
+  jCtx.fillText('P-Type', depLeft * 0.5, 22);
+  jCtx.fillStyle = 'rgba(255,107,107,0.9)';
+  jCtx.fillText('N-Type', (depRight + W_c) * 0.5, 22);
+  jCtx.fillStyle = 'rgba(240,192,64,0.9)';
+  jCtx.font = 'bold 11px "Share Tech Mono", monospace';
+  jCtx.fillText('DEPLETION', centerX, 22);
+
+  // xp / xn labels
+  jCtx.font = '10px "Share Tech Mono", monospace';
+  jCtx.fillStyle = 'rgba(74,158,255,0.7)';
+  jCtx.fillText('←xp ' + fmtCm(p.xp), (depLeft + centerX) / 2, H_c - 8);
+  jCtx.fillStyle = 'rgba(255,107,107,0.7)';
+  jCtx.fillText('xn→ ' + fmtCm(p.xn), (depRight + centerX) / 2, H_c - 8);
+
+  // Fixed ionized charges in depletion
+  jCtx.font = '14px sans-serif';
+  const nCharges = Math.min(Math.floor(xpPx / 18), 12);
+  for (let i = 0; i < nCharges; i++) {
+    const cx = depLeft + (i + 0.5) * (xpPx / nCharges);
+    for (let row = 0; row < 3; row++) {
+      const cy = 40 + row * 50;
+      jCtx.fillStyle = 'rgba(74,158,255,0.7)';
+      jCtx.fillText('−', cx - 5, cy);
+    }
+  }
+  const mCharges = Math.min(Math.floor(xnPx / 18), 12);
+  for (let i = 0; i < mCharges; i++) {
+    const cx = centerX + (i + 0.5) * (xnPx / mCharges);
+    for (let row = 0; row < 3; row++) {
+      const cy = 40 + row * 50;
+      jCtx.fillStyle = 'rgba(255,107,107,0.7)';
+      jCtx.fillText('+', cx - 4, cy);
+    }
+  }
+
+  // Animated charge carriers (only outside depletion)
+  if (animRunning) {
+    carriers.forEach(c => {
+      const cx = c.x * W_c;
+      const cy = c.y * H_c;
+      const inDep = cx > depLeft && cx < depRight;
+      let visible = false;
+
+      if (c.type === 'hole'     && cx < depLeft)  visible = true;
+      if (c.type === 'electron' && cx > depRight)  visible = true;
+
+      if (visible) {
+        jCtx.beginPath();
+        jCtx.arc(cx, cy, 4, 0, Math.PI * 2);
+        const col = c.type === 'hole' ? `rgba(74,158,255,${c.alpha})` : `rgba(255,107,107,${c.alpha})`;
+        jCtx.fillStyle = col;
+        jCtx.fill();
+        jCtx.strokeStyle = 'rgba(255,255,255,0.3)';
+        jCtx.lineWidth = 0.5;
+        jCtx.stroke();
+      }
+
+      // Move and bounce
+      c.x += c.vx;
+      c.y += c.vy;
+      if (c.x < 0 || c.x > 1) c.vx *= -1;
+      if (c.y < 0.05 || c.y > 0.95) c.vy *= -1;
+
+      // Keep holes on P-side, electrons on N-side
+      if (c.type === 'hole'     && c.x > depLeft / W_c * 0.95) c.vx = -Math.abs(c.vx);
+      if (c.type === 'electron' && c.x < depRight / W_c * 1.05) c.vx =  Math.abs(c.vx);
+    });
+  }
+
+  // W annotation arrow
+  jCtx.strokeStyle = 'rgba(240,192,64,0.9)';
+  jCtx.lineWidth = 1.5;
+  jCtx.beginPath();
+  jCtx.moveTo(depLeft, H_c - 30);
+  jCtx.lineTo(depRight, H_c - 30);
+  jCtx.stroke();
+  // Arrowheads
+  jCtx.beginPath();
+  jCtx.moveTo(depLeft, H_c - 30);
+  jCtx.lineTo(depLeft + 7, H_c - 25);
+  jCtx.lineTo(depLeft + 7, H_c - 35);
+  jCtx.fill();
+  jCtx.beginPath();
+  jCtx.moveTo(depRight, H_c - 30);
+  jCtx.lineTo(depRight - 7, H_c - 25);
+  jCtx.lineTo(depRight - 7, H_c - 35);
+  jCtx.fill();
+  jCtx.fillStyle = 'rgba(240,192,64,1)';
+  jCtx.font = 'bold 11px "Share Tech Mono", monospace';
+  jCtx.textAlign = 'center';
+  jCtx.fillText('W = ' + fmtCm(p.W), centerX, H_c - 33);
+}
+
+// =========================================================
+// Draw Graph: W vs Doping
+// W = sqrt(2*eps*(Na+Nd)*Vbi / (q*Na*Nd))
+// =========================================================
+function drawGraph(p) {
+  const W_c = gCanvas.width;
+  const H_c = gCanvas.height;
+  const pad = { t: 28, r: 20, b: 40, l: 62 };
+  const pw  = W_c - pad.l - pad.r;
+  const ph  = H_c - pad.t - pad.b;
+
+  gCtx.clearRect(0, 0, W_c, H_c);
+  gCtx.fillStyle = '#080c18';
+  gCtx.fillRect(0, 0, W_c, H_c);
+
+  // Grid lines
+  gCtx.strokeStyle = '#1a2744';
+  gCtx.lineWidth = 1;
+  for (let i = 0; i <= 5; i++) {
+    const y = pad.t + (i / 5) * ph;
+    gCtx.beginPath(); gCtx.moveTo(pad.l, y); gCtx.lineTo(pad.l + pw, y); gCtx.stroke();
+    const x = pad.l + (i / 5) * pw;
+    gCtx.beginPath(); gCtx.moveTo(x, pad.t); gCtx.lineTo(x, pad.t + ph); gCtx.stroke();
+  }
+
+  // Compute W across range 10^14 to 10^19 for both curves
+  const steps  = 200;
+  const minExp = 14, maxExp = 19;
+  const Nd_fix = p.Nd;
+  const Na_fix = p.Na;
+
+  // Max W for y-axis scaling (compute both curves)
+  let maxW = 0;
+  for (let i = 0; i <= steps; i++) {
+    const exp = minExp + (i / steps) * (maxExp - minExp);
+    const N   = Math.pow(10, exp);
+    const Vbi1 = Vt * Math.log(N * Nd_fix / (ni * ni));
+    const Veff1 = Math.max(Vbi1 - p.V, 0.001);
+    const W1   = Math.sqrt(2 * eps * (N + Nd_fix) * Veff1 / (q * N * Nd_fix));
+    const Vbi2 = Vt * Math.log(Na_fix * N / (ni * ni));
+    const Veff2 = Math.max(Vbi2 - p.V, 0.001);
+    const W2   = Math.sqrt(2 * eps * (Na_fix + N) * Veff2 / (q * Na_fix * N));
+    maxW = Math.max(maxW, W1, W2);
+  }
+  const yMax = maxW * 1.15;
+
+  // Draw curve 1: W vs Na (Nd fixed)
+  gCtx.beginPath();
+  gCtx.strokeStyle = '#f0c040';
+  gCtx.lineWidth = 2;
+  for (let i = 0; i <= steps; i++) {
+    const exp  = minExp + (i / steps) * (maxExp - minExp);
+    const Na_v = Math.pow(10, exp);
+    const Vbi  = Vt * Math.log(Na_v * Nd_fix / (ni * ni));
+    const Veff = Math.max(Vbi - p.V, 0.001);
+    const Wv   = Math.sqrt(2 * eps * (Na_v + Nd_fix) * Veff / (q * Na_v * Nd_fix));
+    const x    = pad.l + (i / steps) * pw;
+    const y    = pad.t + ph - (Wv / yMax) * ph;
+    i === 0 ? gCtx.moveTo(x, y) : gCtx.lineTo(x, y);
+  }
+  gCtx.stroke();
+
+  // Draw curve 2: W vs Nd (Na fixed)
+  gCtx.beginPath();
+  gCtx.strokeStyle = '#4a9eff';
+  gCtx.lineWidth = 2;
+  for (let i = 0; i <= steps; i++) {
+    const exp  = minExp + (i / steps) * (maxExp - minExp);
+    const Nd_v = Math.pow(10, exp);
+    const Vbi  = Vt * Math.log(Na_fix * Nd_v / (ni * ni));
+    const Veff = Math.max(Vbi - p.V, 0.001);
+    const Wv   = Math.sqrt(2 * eps * (Na_fix + Nd_v) * Veff / (q * Na_fix * Nd_v));
+    const x    = pad.l + (i / steps) * pw;
+    const y    = pad.t + ph - (Wv / yMax) * ph;
+    i === 0 ? gCtx.moveTo(x, y) : gCtx.lineTo(x, y);
+  }
+  gCtx.stroke();
+
+  // Current operating point markers
+  const curExpNa = Math.log10(p.Na);
+  const markerX1 = pad.l + ((curExpNa - minExp) / (maxExp - minExp)) * pw;
+  const Veff_cur1 = Math.max(p.Vbi - p.V, 0.001);
+  const Wcur1 = Math.sqrt(2 * eps * (p.Na + Nd_fix) * Veff_cur1 / (q * p.Na * Nd_fix));
+  const markerY1 = pad.t + ph - (Wcur1 / yMax) * ph;
+
+  gCtx.beginPath();
+  gCtx.arc(markerX1, markerY1, 5, 0, Math.PI * 2);
+  gCtx.fillStyle = '#f0c040';
+  gCtx.fill();
+  gCtx.strokeStyle = '#fff';
+  gCtx.lineWidth = 1.5;
+  gCtx.stroke();
+
+  const curExpNd = Math.log10(p.Nd);
+  const markerX2 = pad.l + ((curExpNd - minExp) / (maxExp - minExp)) * pw;
+  const Veff_cur2 = Math.max(p.Vbi - p.V, 0.001);
+  const Wcur2 = Math.sqrt(2 * eps * (Na_fix + p.Nd) * Veff_cur2 / (q * Na_fix * p.Nd));
+  const markerY2 = pad.t + ph - (Wcur2 / yMax) * ph;
+
+  gCtx.beginPath();
+  gCtx.arc(markerX2, markerY2, 5, 0, Math.PI * 2);
+  gCtx.fillStyle = '#4a9eff';
+  gCtx.fill();
+  gCtx.strokeStyle = '#fff';
+  gCtx.lineWidth = 1.5;
+  gCtx.stroke();
+
+  // Axes
+  gCtx.strokeStyle = '#475569';
+  gCtx.lineWidth = 1;
+  gCtx.beginPath();
+  gCtx.moveTo(pad.l, pad.t);
+  gCtx.lineTo(pad.l, pad.t + ph);
+  gCtx.lineTo(pad.l + pw, pad.t + ph);
+  gCtx.stroke();
+
+  // Axis labels
+  gCtx.font = '9px "Share Tech Mono", monospace';
+  gCtx.fillStyle = '#64748b';
+  gCtx.textAlign = 'center';
+  for (let i = 0; i <= 5; i++) {
+    const exp = minExp + i * (maxExp - minExp) / 5;
+    const x   = pad.l + (i / 5) * pw;
+    gCtx.fillText('10' + supScript(Math.round(exp)), x, pad.t + ph + 14);
+  }
+
+  gCtx.textAlign = 'right';
+  for (let i = 0; i <= 4; i++) {
+    const w = (yMax * (1 - i / 4));
+    const y = pad.t + (i / 4) * ph;
+    gCtx.fillText(fmtCm(w), pad.l - 4, y + 4);
+  }
+
+  // Axis titles
+  gCtx.fillStyle = '#94a3b8';
+  gCtx.font = '10px "Exo 2", sans-serif';
+  gCtx.textAlign = 'center';
+  gCtx.fillText('Doping Concentration (cm⁻³)', pad.l + pw / 2, H_c - 4);
+
+  gCtx.save();
+  gCtx.translate(12, pad.t + ph / 2);
+  gCtx.rotate(-Math.PI / 2);
+  gCtx.textAlign = 'center';
+  gCtx.fillText('W (depletion width)', 0, 0);
+  gCtx.restore();
+
+  // Title
+  gCtx.fillStyle = '#94a3b8';
+  gCtx.font = '9px "Share Tech Mono", monospace';
+  gCtx.textAlign = 'left';
+  gCtx.fillText('W vs Doping Concentration', pad.l, pad.t - 8);
+}
+
+// =========================================================
+// Main Render Loop
+// =========================================================
+function render() {
+  tick++;
+  const p = getParams();
+  updateDisplay(p);
+  drawJunction(p);
+  drawGraph(p);
+  if (animRunning) {
+    animFrame = requestAnimationFrame(render);
+  }
+}
+
+// Initial render
+function staticRender() {
+  const p = getParams();
+  updateDisplay(p);
+  drawJunction(p);
+  drawGraph(p);
+}
+
+// Resize canvases to container
+function resizeCanvases() {
+  const container = jCanvas.parentElement;
+  const w = container.clientWidth - 40;
+  jCanvas.width  = Math.max(w, 300);
+  jCanvas.height = 220;
+  gCanvas.width  = Math.max(w, 300);
+  gCanvas.height = 200;
+  staticRender();
+}
+
+// Controls
+function startAnim() {
+  if (animRunning) return;
+  animRunning = true;
+  render();
+}
+function pauseAnim() {
+  animRunning = false;
+  if (animFrame) cancelAnimationFrame(animFrame);
+}
+function resetAll() {
+  pauseAnim();
+  document.getElementById('naSlider').value = 16;
+  document.getElementById('ndSlider').value = 16;
+  document.getElementById('vSlider').value  = 0;
+  initCarriers();
+  staticRender();
+}
+
+// Slider events
+['naSlider','ndSlider','vSlider'].forEach(id => {
+  document.getElementById(id).addEventListener('input', () => {
+    if (!animRunning) staticRender();
+  });
+});
+
+// Init
+window.addEventListener('resize', resizeCanvases);
+resizeCanvases();
+staticRender();
+</script>
+</body>
+</html>
