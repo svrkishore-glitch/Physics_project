@@ -1,0 +1,284 @@
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700&display=swap');
+
+:root {
+  --bg: #0a0e1a;
+  --panel: #111827;
+  --border: #1e3a5f;
+  --p-col: #4a9eff;
+  --n-col: #ff6b6b;
+  --dep-col: #f0c040;
+  --accent: #00d4aa;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --grid: #1a2744;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  font-family: 'Exo 2', sans-serif;
+  color: var(--text);
+  min-height: 100vh;
+  padding: 20px;
+}
+
+.header {
+  text-align: center;
+  margin-bottom: 24px;
+  position: relative;
+}
+.header::before {
+  content: '';
+  display: block;
+  width: 80px;
+  height: 3px;
+  background: linear-gradient(90deg, var(--p-col), var(--accent));
+  margin: 0 auto 14px;
+  border-radius: 2px;
+}
+.header h1 {
+  font-size: 1.8rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #fff;
+  text-shadow: 0 0 20px rgba(74, 158, 255, 0.4);
+}
+.header .subtitle {
+  font-size: 0.9rem;
+  color: var(--accent);
+  font-family: 'Share Tech Mono', monospace;
+  margin-top: 6px;
+  letter-spacing: 2px;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 16px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+}
+.panel-title {
+  font-size: 0.75rem;
+  font-family: 'Share Tech Mono', monospace;
+  color: var(--accent);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+#junctionCanvas {
+  width: 100%;
+  border-radius: 8px;
+  display: block;
+  background: #080c18;
+  border: 1px solid var(--border);
+}
+#graphCanvas {
+  width: 100%;
+  border-radius: 8px;
+  display: block;
+  background: #080c18;
+  border: 1px solid var(--border);
+  margin-top: 14px;
+}
+
+.control-group {
+  margin-bottom: 18px;
+}
+.control-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin-bottom: 8px;
+  font-family: 'Share Tech Mono', monospace;
+}
+.control-label span.val {
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.range-bounds {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.65rem;
+  color: #64748b;
+  font-family: monospace;
+  margin-top: 3px;
+}
+
+input[type=range] {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 4px;
+  background: var(--grid);
+  border-radius: 2px;
+  outline: none;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+  box-shadow: 0 0 8px rgba(0, 212, 170, 0.6);
+  transition: transform 0.1s;
+}
+input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.3); }
+
+.metric-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 14px 0;
+}
+.metric-box {
+  background: #0a0e1a;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  text-align: center;
+}
+.metric-box .label {
+  font-size: 0.68rem;
+  color: var(--muted);
+  font-family: 'Share Tech Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+}
+.metric-box .value {
+  font-size: 1.1rem;
+  font-weight: 700;
+  font-family: 'Share Tech Mono', monospace;
+}
+.metric-box.blue .value { color: var(--p-col); }
+.metric-box.red .value  { color: var(--n-col); }
+.metric-box.yellow .value { color: var(--dep-col); }
+.metric-box.green .value  { color: var(--accent); }
+
+.btn-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+.btn {
+  flex: 1;
+  padding: 9px 6px;
+  border: none;
+  border-radius: 6px;
+  font-family: 'Exo 2', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: all 0.2s;
+  text-transform: uppercase;
+}
+.btn-start  { background: var(--accent); color: #000; }
+.btn-pause  { background: var(--dep-col); color: #000; }
+.btn-reset  { background: var(--border); color: var(--text); border: 1px solid var(--p-col); }
+.btn:hover  { opacity: 0.85; transform: translateY(-1px); }
+.btn:active { transform: translateY(0); }
+
+.formula-box {
+  background: #080c18;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  padding: 12px 14px;
+  margin-top: 14px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.8;
+}
+.formula-box .eq { color: var(--dep-col); font-size: 0.85rem; }
+
+.scope-note {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(240, 192, 64, 0.35);
+  background: rgba(240, 192, 64, 0.06);
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.scope-note strong { color: var(--dep-col); }
+
+.explanation {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  max-width: 1100px;
+  margin: 16px auto 0;
+}
+.exp-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 14px;
+}
+.exp-card {
+  background: #080c18;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+}
+.exp-card h4 {
+  font-size: 0.8rem;
+  color: var(--accent);
+  font-family: 'Share Tech Mono', monospace;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.exp-card p, .exp-card li {
+  font-size: 0.83rem;
+  color: var(--muted);
+  line-height: 1.7;
+}
+.exp-card ul { padding-left: 16px; }
+.exp-card li { margin-bottom: 4px; }
+.hl { color: var(--dep-col); }
+
+.legend {
+  display: flex;
+  gap: 16px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-family: 'Share Tech Mono', monospace;
+}
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+@media (max-width: 800px) {
+  .layout { grid-template-columns: 1fr; }
+  .exp-grid { grid-template-columns: 1fr; }
+  .header h1 { font-size: 1.3rem; }
+}

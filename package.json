@@ -1,0 +1,13 @@
+{
+  "name": "pn-junction-depletion-simulator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Interactive 1D Silicon PN-junction depletion width simulator and unit-tested physics module",
+  "scripts": {
+    "test": "node --test tests/pnPhysics.test.mjs",
+    "check": "node --check js/pnPhysics.js && node --check js/app.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

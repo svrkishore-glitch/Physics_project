@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PN Junction Depletion Width Simulator</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<div class="header">
+  <h1>⚡ PN Junction Depletion Width Simulator</h1>
+  <div class="subtitle">OBJECTIVE: Calculate Depletion Width Variation with Doping Concentration</div>
+</div>
+
+<div class="layout">
+  <div>
+    <div class="panel">
+      <div class="panel-title">▸ Junction Visualization</div>
+      <canvas id="junctionCanvas" height="220"></canvas>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#4a9eff"></div>P-region (holes)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#ff6b6b"></div>N-region (electrons)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#f0c040"></div>Depletion region</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#00d4aa"></div>Charge carriers</div>
+      </div>
+      <canvas id="graphCanvas" height="200"></canvas>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#f0c040"></div>W vs Na (vary Na)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#4a9eff"></div>W vs Nd (vary Nd)</div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="panel">
+      <div class="panel-title">▸ Doping Parameters</div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <label for="naSlider">N<sub>a</sub> — Acceptor Concentration</label>
+          <span class="val" id="naDisplay">1.00×10¹⁶ cm⁻³</span>
+        </div>
+        <input type="range" id="naSlider" min="14" max="19" step="0.05" value="16">
+        <div class="range-bounds">
+          <span>10¹⁴</span><span>cm⁻³</span><span>10¹⁹</span>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <label for="ndSlider">N<sub>d</sub> — Donor Concentration</label>
+          <span class="val" id="ndDisplay">1.00×10¹⁶ cm⁻³</span>
+        </div>
+        <input type="range" id="ndSlider" min="14" max="19" step="0.05" value="16">
+        <div class="range-bounds">
+          <span>10¹⁴</span><span>cm⁻³</span><span>10¹⁹</span>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <label for="vSlider">V<sub>applied</sub> — Bias Voltage</label>
+          <span class="val" id="vDisplay">0.00 V</span>
+        </div>
+        <input type="range" id="vSlider" min="-2" max="0.6" step="0.01" value="0">
+        <div class="range-bounds">
+          <span>−2V (Rev)</span><span>0</span><span>0.6V (Fwd)</span>
+        </div>
+      </div>
+
+      <div class="metric-grid">
+        <div class="metric-box yellow">
+          <div class="label">W total</div>
+          <div class="value" id="metW">—</div>
+        </div>
+        <div class="metric-box green">
+          <div class="label">V<sub>bi</sub></div>
+          <div class="value" id="metVbi">—</div>
+        </div>
+        <div class="metric-box blue">
+          <div class="label">x<sub>p</sub></div>
+          <div class="value" id="metXp">—</div>
+        </div>
+        <div class="metric-box red">
+          <div class="label">x<sub>n</sub></div>
+          <div class="value" id="metXn">—</div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-start" id="startBtn" type="button">▶ Start</button>
+        <button class="btn btn-pause" id="pauseBtn" type="button">⏸ Pause</button>
+        <button class="btn btn-reset" id="resetBtn" type="button">↺ Reset</button>
+      </div>
+
+      <div class="scope-note" id="clampNotice" hidden>
+        <strong>Note:</strong> Forward bias approaches V<sub>bi</sub>; V<sub>bi</sub> − V is clamped at 0.001 V to keep the full-depletion formula finite.
+      </div>
+
+      <div class="formula-box">
+        <div><b style="color:#e2e8f0">Physics Equations (Si, 300 K):</b></div><br>
+        <div class="eq">V_bi = (kT/q)·ln(Na·Nd / ni²)</div>
+        <div>Built-in potential</div><br>
+        <div class="eq">W = √(2ε(Na+Nd)(V_bi−V) / (q·Na·Nd))</div>
+        <div>Total depletion width</div><br>
+        <div class="eq">xp = W · Nd/(Na+Nd)</div>
+        <div class="eq">xn = W · Na/(Na+Nd)</div>
+        <div>P-side &amp; N-side widths</div>
+      </div>
+
+      <div class="scope-note">
+        <strong>Model Scope:</strong> Idealized 1D abrupt step-junction under the full-depletion approximation at 300 K; ignores bandgap narrowing, incomplete ionization, and high-injection effects.
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="explanation">
+  <div class="panel-title">▸ Concept Explanation &amp; Key Observations</div>
+  <div class="exp-grid">
+    <div class="exp-card">
+      <h4>What is a Depletion Region?</h4>
+      <p>When a P-type and N-type semiconductor are joined, electrons from the N-side diffuse to the P-side and recombine with holes. This leaves behind <span class="hl">ionized donor (+)</span> and <span class="hl">acceptor (−)</span> atoms near the junction, creating a region devoid of free carriers — the <span class="hl">depletion region</span>. The width of this region determines device behaviour.</p>
+    </div>
+    <div class="exp-card">
+      <h4>Key Observations</h4>
+      <ul>
+        <li><span class="hl">Higher doping → narrower</span> depletion width (W ∝ 1/√N)</li>
+        <li>Heavily doped side has a <span class="hl">smaller</span> depletion extent (charge balance)</li>
+        <li><span class="hl">Reverse bias</span> increases W (wider depletion)</li>
+        <li><span class="hl">Forward bias</span> decreases W (narrower depletion)</li>
+        <li>V<sub>bi</sub> increases with higher doping (logarithmic)</li>
+        <li>Charge conservation: Na·xp = Nd·xn always holds</li>
+      </ul>
+    </div>
+    <div class="exp-card">
+      <h4>Material Constants (Silicon, 300 K)</h4>
+      <p>
+        Relative permittivity: ε<sub>r</sub> = 11.7<br>
+        ε = ε<sub>r</sub> · ε<sub>0</sub> = 1.036 × 10⁻¹² F/cm<br>
+        Intrinsic carrier ni = 1.5 × 10¹⁰ cm⁻³<br>
+        Charge q = 1.602 × 10⁻¹⁹ C<br>
+        Thermal voltage kT/q = 0.02585 V
+      </p>
+    </div>
+    <div class="exp-card">
+      <h4>How to Use the Simulator</h4>
+      <ul>
+        <li>Drag <span class="hl">Na</span> and <span class="hl">Nd</span> sliders to change doping</li>
+        <li>Apply <span class="hl">reverse bias</span> (negative V) to widen the depletion region</li>
+        <li>Apply <span class="hl">forward bias</span> (positive V) to narrow it</li>
+        <li>Click <span class="hl">Start</span> to animate qualitative majority-carrier motion</li>
+        <li>Read the graph to see how W varies across 10¹⁴–10¹⁹ cm⁻³ doping</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script src="js/pnPhysics.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
